@@ -1,197 +1,330 @@
+
 <!DOCTYPE html>
 <html lang="tg">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#080b12">
-<title>ROYAL CHECKERS WORLD</title>
-<style>
-:root{--bg:#080b12;--panel:#111827;--gold:#e8b84d;--muted:#9aa6b7;--light:#f0d9b5;--dark:#79543a}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#172238,#080b12 60%);color:#f7f7f7;font-family:system-ui,Arial,sans-serif;min-height:100vh}
-header{text-align:center;padding:22px 12px 12px}header h1{margin:0;color:var(--gold);font-size:clamp(25px,6vw,38px);letter-spacing:2px}header p{margin:5px 0;color:var(--muted);font-size:13px}
-main{width:min(960px,100%);margin:auto;padding:10px 14px 35px;display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,340px);gap:16px}
-.panel{background:linear-gradient(145deg,#151e2d,#0e1420);border:1px solid #293448;border-radius:18px;padding:15px;box-shadow:0 12px 35px #0006}
-h2{font-size:17px;margin:0 0 12px;color:var(--gold)}
-.controls{display:grid;gap:9px}.row{display:flex;gap:8px}.row>*{min-width:0;flex:1}
-input,button{font:inherit;border-radius:10px;padding:12px;border:1px solid #35435a}
-input{background:#080e18;color:white;width:100%;text-transform:uppercase}
-button{background:linear-gradient(135deg,#f0c35e,#b98222);color:#17120a;font-weight:800;border:0;cursor:pointer}
-button.secondary{background:#202d40;color:#eaf0fa;border:1px solid #3a4b63}button:disabled{opacity:.45;cursor:not-allowed}
-#status{margin:12px 0;padding:11px;border-radius:10px;background:#0a1220;color:#dce6f5;font-size:14px;min-height:42px}
-#roomInfo{font-size:13px;color:var(--muted);overflow-wrap:anywhere;margin-top:8px}
-.board-wrap{width:min(100%,620px);margin:0 auto}
-#board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border:5px solid #b8893a;border-radius:8px;overflow:hidden;box-shadow:0 15px 35px #0008;touch-action:manipulation}
-.sq{position:relative;display:grid;place-items:center;aspect-ratio:1;cursor:pointer}
-.sq.light{background:var(--light)}.sq.dark{background:var(--dark)}
-.sq.selected{outline:4px solid #ffe36e;outline-offset:-4px;background:#967b32}
-.sq.target:after{content:"";width:28%;height:28%;border-radius:50%;background:#6de39b;box-shadow:0 0 10px #6de39b}
-.piece{width:76%;height:76%;border-radius:50%;display:grid;place-items:center;border:3px solid #0007;box-shadow:inset 0 4px 5px #fff5,inset 0 -6px 8px #0008,0 3px 4px #0008;font-size:clamp(15px,4vw,27px);font-weight:900}
-.white{background:radial-gradient(circle at 35% 25%,#fff,#c8cbd2 55%,#777d89);color:#263044}
-.black{background:radial-gradient(circle at 35% 25%,#626b7b,#151a24 65%,#05070b);color:#f5cc69;border-color:#080a0e}
-.piece.king:after{content:"♛";font-size:1em;color:#e7b84c;text-shadow:0 1px 3px #000}
-.legend{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin:9px 2px}
-.small{font-size:12px;color:var(--muted);line-height:1.5}.players{display:flex;gap:8px;margin:10px 0}.player{flex:1;background:#0b1220;border:1px solid #29384e;border-radius:10px;padding:10px;text-align:center;font-size:13px}.player.active{border-color:var(--gold);box-shadow:0 0 0 1px #e8b84d55}
-#log{max-height:120px;overflow:auto;font-size:12px;color:#bdc8d8;background:#080e18;border-radius:10px;padding:8px}
-footer{text-align:center;color:#66758a;font-size:11px;padding:10px}
-@media(max-width:760px){main{grid-template-columns:1fr}.panel{padding:12px}header{padding-top:15px}}
-</style>
-</head>
-<body>
-<header><h1>♛ ROYAL CHECKERS</h1><p>WORLD ONLINE • Бозӣ бо дӯстони тамоми ҷаҳон</p></header>
-<main>
-<section class="panel">
-  <div class="players">
-    <div class="player" id="whitePlayer">⚪ Сафед<br><b id="whiteName">Интизор...</b></div>
-    <div class="player" id="blackPlayer">⚫ Сиёҳ<br><b id="blackName">Интизор...</b></div>
-  </div>
-  <div class="board-wrap"><div id="board" aria-label="Шашка"></div></div>
-  <div class="legend"><span>⚪ Сафед аз поён</span><span>♛ = дамка</span></div>
-  <div id="status">Барои оғоз ҳуҷра созед ё рамзи ҳуҷраро ворид кунед.</div>
-  <div class="row"><button class="secondary" id="flipBtn">↻ Тоб додани тахта</button><button class="secondary" id="copyBtn" disabled>Нусхаи рамз</button></div>
-</section>
-<aside class="panel">
-  <h2>🌍 Бозии онлайн</h2>
-  <div class="controls">
-    <button id="createBtn">＋ Сохтани ҳуҷра</button>
-    <div class="row"><input id="roomCode" maxlength="6" placeholder="РАМЗИ 6-РАҚА"><button id="joinBtn">Пайваст</button></div>
-    <input id="nickname" maxlength="18" placeholder="Номи бозингар">
-    <button class="secondary" id="newBtn">Бозии нав (ҳуҷраи ман)</button>
-  </div>
-  <div id="roomInfo">Ҳолат: пайваст нашудааст.</div>
-  <p class="small">Қоидаҳо: шашкаҳо ба пеш ҳаракат мекунанд, задан ҳатмист, дамка метавонад ба самтҳои диагоналӣ ҳаракат кунад. Пас аз задан, агар имконият бошад, заданро идома диҳед.</p>
-  <h2 style="margin-top:18px">📜 Ҳаракатҳо</h2><div id="log">Ҳаракатҳо ҳоло нестанд.</div>
-  <p class="small" style="margin-top:14px">Ин версия барои бозии дӯстона сохта шудааст. Барои ҳифзи бозии оммавӣ қоидаҳои амниятии Firebase-ро пеш аз нашри калон маҳдуд кардан лозим аст.</p>
-</aside>
-</main>
-<footer>ROYAL CHECKERS WORLD • Made for players everywhere</footer>
-
-<!-- Firebase SDK -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ROYAL CHECKERS WORLD 13.0</title>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090b12;color:#fff;font-family:Arial,sans-serif;text-align:center}
+header{padding:18px;background:#111827;border-bottom:2px solid #d5a62e}
+h1{color:#e9bd4b;margin:5px;font-size:25px}button,input,select{padding:12px;margin:5px;border:0;border-radius:9px;font-size:15px}
+button{background:#d6a52d;color:#111;font-weight:bold;cursor:pointer}
+input,select{background:#202838;color:white;border:1px solid #48536a}
+.panel{background:#141b29;border:1px solid #303b50;border-radius:14px;padding:14px;margin:12px auto;max-width:600px}
+#board{display:grid;grid-template-columns:repeat(8,1fr);width:min(94vw,440px);height:min(94vw,440px);margin:15px auto;border:4px solid #d2a33a}
+.cell{display:flex;align-items:center;justify-content:center;position:relative}
+.light{background:#e5d7b9}.dark{background:#59402c}
+.piece{width:72%;height:72%;border-radius:50%;border:4px solid #111;box-shadow:inset 0 0 7px #fff8,0 2px 5px #0008}
+.red{background:#c83232}.black{background:#20232c;border-color:#aaa}
+.king:after{content:"♛";font-size:clamp(17px,5vw,27px);color:#f5cc52}
+.selected{outline:4px solid #ffe45c;outline-offset:-4px}
+.small{font-size:12px;color:#aeb9ca}
+.hidden{display:none!important}
+#status{color:#f4ce63;font-weight:bold}
+</style>
+</head>
+<body>
+<header>
+<h1>♛ ROYAL CHECKERS WORLD</h1>
+<div>13.0 PRO • ONLINE GAME</div>
+<select id="language" onchange="setLang(this.value)">
+<option value="tg">Тоҷикӣ</option><option value="ru">Русский</option><option value="en">English</option>
+</select>
+</header>
+
+<section class="panel" id="authPanel">
+<h2 id="loginTitle">Воридшавӣ / Сабти ном</h2>
+<input id="email" type="email" placeholder="Email"><br>
+<input id="password" type="password" placeholder="Парол"><br>
+<button onclick="register()">Сабти ном</button>
+<button onclick="login()">Воридшавӣ</button>
+<button onclick="googleLogin()">Google</button>
+<button onclick="resetPassword()">Барқарор кардани парол</button>
+<p class="small">Ҳангоми сабти ном ба почтаи шумо пайванди тасдиқ фиристода мешавад.</p>
+</section>
+
+<section class="panel hidden" id="userPanel">
+<p id="userInfo"></p>
+<button onclick="logout()">Баромадан</button>
+</section>
+
+<section class="panel hidden" id="menu">
+<h2 id="gameTitle">Интихоби бозӣ</h2>
+<button onclick="startLocal()">Ду нафар дар як телефон</button>
+<button onclick="createRoom()">Сохтани ҳуҷраи онлайн</button>
+<input id="roomCode" placeholder="Рамзи ҳуҷра">
+<button onclick="joinRoom()">Пайвастан ба ҳуҷра</button>
+<p id="roomInfo"></p>
+</section>
+
+<section class="panel hidden" id="gamePanel">
+<h2>♟️ ROYAL CHECKERS</h2>
+<p id="status">Навбати сурх</p>
+<div id="board"></div>
+<button onclick="newGame()">Бозии нав</button>
+<button onclick="backMenu()">Меню</button>
+</section>
+
+<section class="panel hidden" id="adminPanel">
+<h2>👑 ADMIN PANEL</h2>
+<p class="small">Рӯйхати профилҳое, ки дар база сабт шудаанд.</p>
+<button onclick="loadPlayers()">Навсозии рӯйхат</button>
+<div id="players"></div>
+</section>
+
 <script>
-// 1) Ин маълумотро аз Firebase Console гирифта, ҷойи қиматҳои намунавиро иваз кунед.
-const firebaseConfig = {
-  apiKey: "PASTE_API_KEY",
-  authDomain: "PASTE_PROJECT_ID.firebaseapp.com",
-  databaseURL: "https://PASTE_DATABASE_URL",
-  projectId: "PASTE_PROJECT_ID",
-  storageBucket: "PASTE_PROJECT_ID.appspot.com",
-  messagingSenderId: "PASTE_SENDER_ID",
-  appId: "PASTE_APP_ID"
+const firebaseConfig={
+ apiKey:"PASTE_YOUR_FIREBASE_API_KEY",
+ authDomain:"royal-checkers-world.firebaseapp.com",
+ databaseURL:"https://royal-checkers-world-default-rtdb.asia-southeast1.firebasedatabase.app",
+ projectId:"royal-checkers-world",
+ storageBucket:"royal-checkers-world.firebasestorage.app",
+ messagingSenderId:"841431280958",
+ appId:"1:841431280958:web:18d479d535533fa0ec506f",
+ measurementId:"G-BEY4LZ9230"
 };
 
-const $ = id => document.getElementById(id);
-let db=null, uid=null, roomId=null, myColor=null, roomRef=null, unsubscribe=null;
-let game=null, selected=null, legalTargets=[], flipped=false, busy=false;
-const initialBoard=()=>{let b=Array(8).fill(0).map(()=>Array(8).fill(null));for(let r=0;r<3;r++)for(let c=0;c<8;c++)if((r+c)%2===1)b[r][c]={color:'b',king:false};for(let r=5;r<8;r++)for(let c=0;c<8;c++)if((r+c)%2===1)b[r][c]={color:'w',king:false};return b};
-function freshGame(){return {board:initialBoard(),turn:'w',winner:null,chain:null,log:[],lastUpdate:Date.now()}}
-function setStatus(s){$('status').textContent=s}
-function name(){return $('nickname').value.trim().slice(0,18)||'Бозингар'}
-function configReady(){return firebaseConfig.apiKey!=='PASTE_API_KEY'&&firebaseConfig.databaseURL.startsWith('https://')}
-async function connect(){
- if(!configReady()){setStatus('Аввал Firebase Config-ро ба код гузоред. Қадамҳои танзимро дар дастур иҷро кунед.');return false}
- try{if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);await firebase.auth().signInAnonymously();uid=firebase.auth().currentUser.uid;db=firebase.database();return true}
- catch(e){setStatus('Хатои Firebase: '+e.message);return false}
+// UID-и воқеии админро баъд аз Firebase Authentication гузоред.
+// Ин санҷиш танҳо барои намоиши панел аст, на муҳофизати амниятӣ.
+const ADMIN_UID="PUT_ADMIN_UID_HERE";
+
+firebase.initializeApp(firebaseConfig);
+const auth=firebase.auth();
+const db=firebase.database();
+
+let currentUser=null, roomId=null, online=false;
+let board=[],turn="red",selected=null,language="tg",gameRef=null;
+let locked=false;
+
+const words={
+ tg:{turn:"Навбати",red:"сурх",black:"сиёҳ",win:"Ғолиб шуд:",draw:"Бозӣ мусовӣ шуд",login:"Лутфан ворид шавед",verified:"Почтаи электрониро тасдиқ кунед"},
+ ru:{turn:"Ход",red:"красных",black:"чёрных",win:"Победитель:",draw:"Ничья",login:"Войдите в аккаунт",verified:"Подтвердите электронную почту"},
+ en:{turn:"Turn:",red:"Red",black:"Black",win:"Winner:",draw:"Draw",login:"Please sign in",verified:"Verify your email"}
+};
+function t(k){return words[language][k]||k}
+function setLang(v){language=v;updateStatus()}
+function show(id){document.getElementById(id).classList.remove("hidden")}
+function hide(id){document.getElementById(id).classList.add("hidden")}
+
+async function register(){
+ const e=email.value.trim(),p=password.value;
+ if(!e||p.length<6)return alert("Email ва пароли на камтар аз 6 аломат ворид кунед.");
+ try{
+  const c=await auth.createUserWithEmailAndPassword(e,p);
+  await c.user.sendEmailVerification();
+  await db.ref("players/"+c.user.uid).set({
+   email:e,uid:c.user.uid,createdAt:Date.now(),
+   wins:0,losses:0,draws:0,blocked:false
+  });
+  alert("Ба почтаи шумо пайванди тасдиқ фиристода шуд.");
+ }catch(err){alert(err.message)}
 }
-function makeCode(){return String(Math.floor(100000+Math.random()*900000))}
-function stopListen(){if(unsubscribe){unsubscribe();unsubscribe=null}}
-function listen(){
- stopListen();const ref=roomRef.child('state');
- const handler=ref.on('value',snap=>{if(!snap.exists())return;game=snap.val();render();});
- unsubscribe=()=>ref.off('value',handler);
- roomRef.child('players').on('value',s=>{const p=s.val()||{};$('whiteName').textContent=p.w?.name||'Интизор...';$('blackName').textContent=p.b?.name||'Интизор...';$('whitePlayer').classList.toggle('active',game?.turn==='w');$('blackPlayer').classList.toggle('active',game?.turn==='b');});
+async function login(){
+ try{
+  const c=await auth.signInWithEmailAndPassword(email.value.trim(),password.value);
+  await c.user.reload();
+  if(!c.user.emailVerified){
+   await auth.signOut();
+   return alert(t("verified"));
+  }
+ }catch(err){alert(err.message)}
 }
+async function googleLogin(){
+ try{
+  const provider=new firebase.auth.GoogleAuthProvider();
+  const c=await auth.signInWithPopup(provider);
+  await saveProfile(c.user);
+ }catch(err){alert(err.message)}
+}
+async function resetPassword(){
+ if(!email.value.trim())return alert("Email-ро ворид кунед.");
+ try{await auth.sendPasswordResetEmail(email.value.trim());alert("Пайванди барқарорсозӣ фиристода шуд.");}
+ catch(e){alert(e.message)}
+}
+async function saveProfile(u){
+ const ref=db.ref("players/"+u.uid);
+ const s=await ref.once("value");
+ if(!s.exists())await ref.set({
+  email:u.email,uid:u.uid,createdAt:Date.now(),
+  wins:0,losses:0,draws:0,blocked:false
+ });
+}
+async function logout(){await auth.signOut()}
+auth.onAuthStateChanged(async u=>{
+ currentUser=u;
+ if(!u){
+  show("authPanel");hide("userPanel");hide("menu");hide("adminPanel");
+  return;
+ }
+ await saveProfile(u);
+ const s=await db.ref("players/"+u.uid).once("value");
+ if(s.val()?.blocked){
+  alert("Ин аккаунт баста шудааст.");
+  await auth.signOut();return;
+ }
+ hide("authPanel");show("userPanel");show("menu");
+ userInfo.textContent=(u.email||"Google user")+" | UID: "+u.uid;
+ if(u.uid===ADMIN_UID)show("adminPanel");
+ else hide("adminPanel");
+});
+
+function emptyBoard(){
+ board=Array.from({length:8},()=>Array(8).fill(null));
+ for(let r=0;r<3;r++)for(let c=0;c<8;c++)
+  if((r+c)%2===1)board[r][c]={color:"black",king:false};
+ for(let r=5;r<8;r++)for(let c=0;c<8;c++)
+  if((r+c)%2===1)board[r][c]={color:"red",king:false};
+ turn="red";selected=null;locked=false;drawBoard();updateStatus();
+}
+function startLocal(){
+ online=false;roomId=null;hide("menu");show("gamePanel");emptyBoard();
+}
+function newGame(){emptyBoard()}
+function backMenu(){hide("gamePanel");show("menu");if(gameRef)gameRef.off();gameRef=null}
+function updateStatus(){
+ const el=document.getElementById("status");
+ if(el)el.textContent=t("turn")+" "+t(turn);
+}
+function drawBoard(){
+ const root=document.getElementById("board");root.innerHTML="";
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+  const cell=document.createElement("div");
+  cell.className="cell "+((r+c)%2?"dark":"light");
+  if(selected&&selected.r===r&&selected.c===c)cell.classList.add("selected");
+  const p=board[r][c];
+  if(p){
+   const piece=document.createElement("div");
+   piece.className="piece "+p.color+(p.king?" king":"");
+   cell.appendChild(piece);
+  }
+  cell.onclick=()=>tap(r,c);
+  root.appendChild(cell);
+ }
+}
+function inside(r,c){return r>=0&&r<8&&c>=0&&c<8}
+function tap(r,c){
+ if(locked)return;
+ if(online&&currentUser&&roomId){
+  const expected=turn==="red"?roomData?.redUid:roomData?.blackUid;
+  if(expected&&expected!==currentUser.uid)return;
+ }
+ const p=board[r][c];
+ if(!selected){
+  if(p&&p.color===turn){selected={r,c};drawBoard()}
+  return;
+ }
+ const a=selected;selected=null;
+ if(p&&p.color===turn){selected={r,c};drawBoard();return}
+ if(!movePiece(a.r,a.c,r,c)){drawBoard();return}
+ drawBoard();
+ if(online)sendGame();
+ checkWinner();
+}
+function movePiece(r,c,nr,nc){
+ const p=board[r][c];if(!p||board[nr][nc]||!inside(nr,nc))return false;
+ const dr=nr-r,dc=nc-c;
+ if(Math.abs(dc)!==Math.abs(dr))return false;
+ const dir=p.color==="red"?-1:1;
+ if(!p.king&&Math.sign(dr)!==dir)return false;
+ if(Math.abs(dr)===1){
+  board[nr][nc]=p;board[r][c]=null;
+ }else if(Math.abs(dr)===2){
+  const mr=(r+nr)/2,mc=(c+nc)/2;
+  if(!board[mr][mc]||board[mr][mc].color===p.color)return false;
+  board[mr][mc]=null;board[nr][nc]=p;board[r][c]=null;
+ }else return false;
+ if((p.color==="red"&&nr===0)||(p.color==="black"&&nr===7))p.king=true;
+ turn=turn==="red"?"black":"red";
+ updateStatus();return true;
+}
+function checkWinner(){
+ let red=0,black=0;
+ board.flat().forEach(p=>{if(p?.color==="red")red++;if(p?.color==="black")black++});
+ if(!red||!black){
+  locked=true;
+  const winner=red?"red":"black";
+  alert(t("win")+" "+t(winner));
+ }
+}
+
+// ONLINE ROOMS
+let roomData=null;
 async function createRoom(){
- if(busy)return;busy=true;$('createBtn').disabled=true;
- try{if(!await connect())return;
- let code=makeCode(),ref=db.ref('rooms/'+code);
- let state=freshGame();
- await ref.set({createdAt:firebase.database.ServerValue.TIMESTAMP,status:'waiting',players:{w:{uid,name:name()}},state});
- roomId=code;myColor='w';roomRef=ref;listen();$('roomCode').value=code;$('copyBtn').disabled=false;
- $('roomInfo').textContent='Ҳуҷраи шумо: '+code+' • Ранги шумо: САФЕД. Рамзро ба дӯстатон фиристед.';
- setStatus('Ҳуҷра сохта шуд. Интизорем, ки бозингари дуюм пайваст шавад.');
- }catch(e){setStatus('Хатои сохтани ҳуҷра: '+e.message)}finally{busy=false;$('createBtn').disabled=false}
+ if(!currentUser)return alert(t("login"));
+ roomId=Math.random().toString(36).slice(2,8).toUpperCase();
+ online=true;emptyBoard();
+ roomData={redUid:currentUser.uid,blackUid:null,board:board,turn:"red",createdAt:Date.now()};
+ gameRef=db.ref("rooms/"+roomId);
+ await gameRef.set(roomData);
+ show("gamePanel");hide("menu");
+ roomInfo.textContent="Room: "+roomId;
+ alert("Рамзи ҳуҷра: "+roomId+" — онро ба дӯстатон фиристед.");
+ listenRoom();
 }
 async function joinRoom(){
- if(busy)return;const code=$('roomCode').value.replace(/\D/g,'').slice(0,6);if(code.length!==6){setStatus('Рамзи 6-рақамаро ворид кунед.');return}
- busy=true;$('joinBtn').disabled=true;
- try{if(!await connect())return;
- let ref=db.ref('rooms/'+code),snap=await ref.get();if(!snap.exists()){setStatus('Ин ҳуҷра ёфт нашуд. Рамзро санҷед.');return}
- let player={uid,name:name()},joined=false;
- await ref.child('players').transaction(p=>{p=p||{};if(p.w?.uid===uid){joined=true;return p}if(!p.b){p.b=player;joined=true;return p}return;});
- if(!joined){setStatus('Ҳуҷра пур аст ё шумо аллакай дар он ҳастед.');return}
- roomId=code;myColor='b';roomRef=ref;await ref.update({status:'playing'});listen();$('copyBtn').disabled=false;
- $('roomInfo').textContent='Ҳуҷра: '+code+' • Ранги шумо: СИЁҲ.';
- setStatus('Пайваст шудед! Навбати сафед аст.');
- }catch(e){setStatus('Хатои пайвастшавӣ: '+e.message)}finally{busy=false;$('joinBtn').disabled=false}
+ if(!currentUser)return alert(t("login"));
+ const code=document.getElementById("roomCode").value.trim().toUpperCase();
+ if(!code)return alert("Рамзи ҳуҷраро ворид кунед.");
+ const ref=db.ref("rooms/"+code);
+ const s=await ref.once("value");
+ if(!s.exists())return alert("Ҳуҷра ёфт нашуд.");
+ const data=s.val();
+ if(data.blackUid&&data.blackUid!==currentUser.uid)return alert("Ҳуҷра пур аст.");
+ if(data.redUid===currentUser.uid)return alert("Шумо соҳиби ин ҳуҷра ҳастед.");
+ await ref.update({blackUid:currentUser.uid});
+ roomId=code;online=true;gameRef=ref;
+ show("gamePanel");hide("menu");listenRoom();
 }
-function dirs(piece){return piece.king?[[-1,-1],[-1,1],[1,-1],[1,1]]:piece.color==='w'?[[-1,-1],[-1,1]]:[[1,-1],[1,1]]}
-function inside(r,c){return r>=0&&r<8&&c>=0&&c<8}
-function capturesFor(board,r,c){
- const p=board[r][c];if(!p)return[];let out=[];
- for(const [dr,dc] of [[-1,-1],[-1,1],[1,-1],[1,1]]){
-  if(p.king){let nr=r+dr,nc=c+dc;while(inside(nr,nc)&&!board[nr][nc]){nr+=dr;nc+=dc}
-   if(inside(nr,nc)&&board[nr][nc].color!==p.color){let er=nr+dr,ec=nc+dc;while(inside(er,ec)&&!board[er][ec]){out.push({r:er,c:ec,cap:{r:nr,c:nc}});er+=dr;ec+=dc}}
-  }else{let mr=r+dr,mc=c+dc,er=r+2*dr,ec=c+2*dc;if(inside(er,ec)&&board[mr]?.[mc]&&board[mr][mc].color!==p.color&&!board[er][ec])out.push({r:er,c:ec,cap:{r:mr,c:mc}})}
- }
- return out;
+function listenRoom(){
+ if(!gameRef)return;
+ gameRef.on("value",s=>{
+  if(!s.exists())return;
+  roomData=s.val();
+  if(roomData.board)board=roomData.board;
+  turn=roomData.turn||"red";
+  drawBoard();updateStatus();
+ });
 }
-function allCaptures(board,color){let a=[];for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(board[r][c]?.color===color)a.push(...capturesFor(board,r,c).map(m=>({...m,from:{r,c}})));return a}
-function movesFor(board,r,c,chain){
- const p=board[r][c];if(!p)return[];let caps=capturesFor(board,r,c);if(chain&&chain.r===r&&chain.c===c)return caps;
- if(allCaptures(board,p.color).length)return caps;
- let out=[];for(const [dr,dc] of dirs(p)){if(p.king){let nr=r+dr,nc=c+dc;while(inside(nr,nc)&&!board[nr][nc]){out.push({r:nr,c:nc});nr+=dr;nc+=dc}}else{let nr=r+dr,nc=c+dc;if(inside(nr,nc)&&!board[nr][nc])out.push({r:nr,c:nc})}}
- return out;
+async function sendGame(){
+ if(!gameRef)return;
+ await gameRef.update({board:board,turn:turn,updatedAt:Date.now()});
 }
-function applyMove(g,from,to){
- let b=g.board.map(row=>row.map(p=>p?{...p}:null)),p=b[from.r][from.c];if(!p)return null;
- let target=capturesFor(b,from.r,from.c).find(m=>m.r===to.r&&m.c===to.c);
- let isCapture=!!target;
- if(g.chain&& (g.chain.r!==from.r||g.chain.c!==from.c))return null;
- if(!isCapture&&allCaptures(b,p.color).length)return null;
- let legal=movesFor(b,from.r,from.c,g.chain);if(!legal.some(m=>m.r===to.r&&m.c===to.c))return null;
- b[from.r][from.c]=null;b[to.r][to.c]=p;if(target)b[target.cap.r][target.cap.c]=null;
- if(p.color==='w'&&to.r===0)p.king=true;if(p.color==='b'&&to.r===7)p.king=true;
- let next={...g,board:b,chain:null,log:[...(g.log||[]),`${p.color==='w'?'Сафед':'Сиёҳ'}: ${from.r+1},${from.c+1} → ${to.r+1},${to.c+1}`].slice(-30),lastUpdate:Date.now()};
- if(isCapture){let more=capturesFor(b,to.r,to.c);if(more.length){next.chain={r:to.r,c:to.c};next.turn=p.color;return next}}
- next.turn=p.color==='w'?'b':'w';
- let opponentPieces=b.flat().filter(x=>x&&x.color===next.turn).length;
- if(!opponentPieces||!allCaptures(b,next.turn).length&&!b.some((row,r)=>row.some((x,c)=>x?.color===next.turn&&movesFor(b,r,c,null).length)))next.winner=p.color;
- return next;
+
+// ADMIN VIEW: only profile records stored in Realtime Database.
+// Firebase Authentication passwords are never readable here.
+async function loadPlayers(){
+ if(!currentUser||currentUser.uid!==ADMIN_UID)return alert("Дастрасӣ иҷозат нест.");
+ const box=document.getElementById("players");box.innerHTML="Loading...";
+ try{
+  const s=await db.ref("players").once("value");
+  box.innerHTML="";
+  s.forEach(child=>{
+   const p=child.val()||{};
+   const row=document.createElement("div");
+   row.className="panel";
+   const title=document.createElement("b");
+   title.textContent=p.email||"No email";
+   const details=document.createElement("p");
+   details.className="small";
+   details.textContent="UID: "+child.key+" | Wins: "+(p.wins||0)+" | Losses: "+(p.losses||0)+" | Draws: "+(p.draws||0);
+   const status=document.createElement("p");
+   status.textContent=p.blocked?"BLOCKED":"ACTIVE";
+   row.append(title,details,status);
+   const btn=document.createElement("button");
+   btn.textContent=p.blocked?"Unblock":"Block";
+   btn.onclick=async()=>{
+    if(currentUser.uid!==ADMIN_UID)return;
+    await db.ref("players/"+child.key+"/blocked").set(!p.blocked);
+    loadPlayers();
+   };
+   row.appendChild(btn);box.appendChild(row);
+  });
+ }catch(e){box.textContent=e.message}
 }
-function render(){
- if(!game)return;const board=$('board');board.innerHTML='';
- let b=game.board||initialBoard();
- for(let vr=0;vr<8;vr++)for(let vc=0;vc<8;vc++){
-  let r=flipped?7-vr:vr,c=flipped?7-vc:vc,cell=document.createElement('div');cell.className='sq '+((r+c)%2?'dark':'light');
-  if(selected&&selected.r===r&&selected.c===c)cell.classList.add('selected');
-  if(legalTargets.some(m=>m.r===r&&m.c===c))cell.classList.add('target');
-  const p=b[r][c];if(p){let piece=document.createElement('div');piece.className='piece '+(p.color==='w'?'white':'black')+(p.king?' king':'');cell.appendChild(piece)}
-  cell.addEventListener('click',()=>tap(r,c));board.appendChild(cell);
- }
- $('whitePlayer').classList.toggle('active',game.turn==='w'&&!game.winner);$('blackPlayer').classList.toggle('active',game.turn==='b'&&!game.winner);
- $('log').textContent=(game.log||[]).slice().reverse().join('\n')||'Ҳаракатҳо ҳоло нестанд.';
- if(game.winner)setStatus((game.winner==='w'?'Сафед':'Сиёҳ')+' ғолиб шуд! 🏆');
- else if(game.chain)setStatus('Заданро идома диҳед.');
- else setStatus('Навбати '+(game.turn==='w'?'САФЕД ⚪':'СИЁҲ ⚫')+(game.turn===myColor?' — навбати шумо':' — интизори рақиб')+'.');
-}
-async function tap(r,c){
- if(!game||!roomRef||!myColor||game.winner||game.turn!==myColor||busy)return;
- const p=game.board[r][c];
- if(selected){
-  const next=applyMove(game,selected,{r,c});
-  if(next){busy=true;try{await roomRef.child('state').set(next);selected=next.chain?{r,c}:null;legalTargets=next.chain?capturesFor(next.board,r,c):[]}catch(e){setStatus('Ҳаракат фиристода нашуд: '+e.message)}finally{busy=false}return}
- }
- if(p&&p.color===myColor&&(!game.chain||(game.chain.r===r&&game.chain.c===r))){selected={r,c};legalTargets=movesFor(game.board,r,c,game.chain);render()}
- else{selected=null;legalTargets=[];render()}
-}
-$('createBtn').onclick=createRoom;$('joinBtn').onclick=joinRoom;
-$('flipBtn').onclick=()=>{flipped=!flipped;render()};
-$('copyBtn').onclick=async()=>{if(roomId){try{await navigator.clipboard.writeText(roomId);setStatus('Рамзи ҳуҷра нусха шуд: '+roomId)}catch(e){$('roomCode').select();setStatus('Рамзро дастӣ нусха кунед: '+roomId)}}};
-$('newBtn').onclick=async()=>{if(!roomRef||myColor!=='w'){setStatus('Бозии навро танҳо созандаи ҳуҷра оғоз карда метавонад.');return}if(!confirm('Бозиро аз нав оғоз мекунед?'))return;await roomRef.child('state').set(freshGame());selected=null;legalTargets=[]};
-$('nickname').value=localStorage.getItem('royalName')||'';$('nickname').addEventListener('change',()=>localStorage.setItem('royalName',name()));
-if(!configReady())$('roomInfo').textContent='Аввал Firebase Config-ро ба файл илова кунед. Баъд ҳуҷра сохта мешавад.';
 </script>
 </body>
 </html>
