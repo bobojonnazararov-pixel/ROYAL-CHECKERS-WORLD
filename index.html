@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="tg">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#080b12">
+<title>ROYAL CHECKERS WORLD</title>
+<style>
+:root{--bg:#080b12;--panel:#111827;--gold:#e8b84d;--muted:#9aa6b7;--light:#f0d9b5;--dark:#79543a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#172238,#080b12 60%);color:#f7f7f7;font-family:system-ui,Arial,sans-serif;min-height:100vh}
+header{text-align:center;padding:22px 12px 12px}header h1{margin:0;color:var(--gold);font-size:clamp(25px,6vw,38px);letter-spacing:2px}header p{margin:5px 0;color:var(--muted);font-size:13px}
+main{width:min(960px,100%);margin:auto;padding:10px 14px 35px;display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,340px);gap:16px}
+.panel{background:linear-gradient(145deg,#151e2d,#0e1420);border:1px solid #293448;border-radius:18px;padding:15px;box-shadow:0 12px 35px #0006}
+h2{font-size:17px;margin:0 0 12px;color:var(--gold)}
+.controls{display:grid;gap:9px}.row{display:flex;gap:8px}.row>*{min-width:0;flex:1}
+input,button{font:inherit;border-radius:10px;padding:12px;border:1px solid #35435a}
+input{background:#080e18;color:white;width:100%;text-transform:uppercase}
+button{background:linear-gradient(135deg,#f0c35e,#b98222);color:#17120a;font-weight:800;border:0;cursor:pointer}
+button.secondary{background:#202d40;color:#eaf0fa;border:1px solid #3a4b63}button:disabled{opacity:.45;cursor:not-allowed}
+#status{margin:12px 0;padding:11px;border-radius:10px;background:#0a1220;color:#dce6f5;font-size:14px;min-height:42px}
+#roomInfo{font-size:13px;color:var(--muted);overflow-wrap:anywhere;margin-top:8px}
+.board-wrap{width:min(100%,620px);margin:0 auto}
+#board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border:5px solid #b8893a;border-radius:8px;overflow:hidden;box-shadow:0 15px 35px #0008;touch-action:manipulation}
+.sq{position:relative;display:grid;place-items:center;aspect-ratio:1;cursor:pointer}
+.sq.light{background:var(--light)}.sq.dark{background:var(--dark)}
+.sq.selected{outline:4px solid #ffe36e;outline-offset:-4px;background:#967b32}
+.sq.target:after{content:"";width:28%;height:28%;border-radius:50%;background:#6de39b;box-shadow:0 0 10px #6de39b}
+.piece{width:76%;height:76%;border-radius:50%;display:grid;place-items:center;border:3px solid #0007;box-shadow:inset 0 4px 5px #fff5,inset 0 -6px 8px #0008,0 3px 4px #0008;font-size:clamp(15px,4vw,27px);font-weight:900}
+.white{background:radial-gradient(circle at 35% 25%,#fff,#c8cbd2 55%,#777d89);color:#263044}
+.black{background:radial-gradient(circle at 35% 25%,#626b7b,#151a24 65%,#05070b);color:#f5cc69;border-color:#080a0e}
+.piece.king:after{content:"♛";font-size:1em;color:#e7b84c;text-shadow:0 1px 3px #000}
+.legend{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin:9px 2px}
+.small{font-size:12px;color:var(--muted);line-height:1.5}.players{display:flex;gap:8px;margin:10px 0}.player{flex:1;background:#0b1220;border:1px solid #29384e;border-radius:10px;padding:10px;text-align:center;font-size:13px}.player.active{border-color:var(--gold);box-shadow:0 0 0 1px #e8b84d55}
+#log{max-height:120px;overflow:auto;font-size:12px;color:#bdc8d8;background:#080e18;border-radius:10px;padding:8px}
+footer{text-align:center;color:#66758a;font-size:11px;padding:10px}
+@media(max-width:760px){main{grid-template-columns:1fr}.panel{padding:12px}header{padding-top:15px}}
+</style>
+</head>
+<body>
+<header><h1>♛ ROYAL CHECKERS</h1><p>WORLD ONLINE • Бозӣ бо дӯстони тамоми ҷаҳон</p></header>
+<main>
+<section class="panel">
+  <div class="players">
+    <div class="player" id="whitePlayer">⚪ Сафед<br><b id="whiteName">Интизор...</b></div>
+    <div class="player" id="blackPlayer">⚫ Сиёҳ<br><b id="blackName">Интизор...</b></div>
+  </div>
+  <div class="board-wrap"><div id="board" aria-label="Шашка"></div></div>
+  <div class="legend"><span>⚪ Сафед аз поён</span><span>♛ = дамка</span></div>
+  <div id="status">Барои оғоз ҳуҷра созед ё рамзи ҳуҷраро ворид кунед.</div>
+  <div class="row"><button class="secondary" id="flipBtn">↻ Тоб додани тахта</button><button class="secondary" id="copyBtn" disabled>Нусхаи рамз</button></div>
+</section>
+<aside class="panel">
+  <h2>🌍 Бозии онлайн</h2>
+  <div class="controls">
+    <button id="createBtn">＋ Сохтани ҳуҷра</button>
+    <div class="row"><input id="roomCode" maxlength="6" placeholder="РАМЗИ 6-РАҚА"><button id="joinBtn">Пайваст</button></div>
+    <input id="nickname" maxlength="18" placeholder="Номи бозингар">
+    <button class="secondary" id="newBtn">Бозии нав (ҳуҷраи ман)</button>
+  </div>
+  <div id="roomInfo">Ҳолат: пайваст нашудааст.</div>
+  <p class="small">Қоидаҳо: шашкаҳо ба пеш ҳаракат мекунанд, задан ҳатмист, дамка метавонад ба самтҳои диагоналӣ ҳаракат кунад. Пас аз задан, агар имконият бошад, заданро идома диҳед.</p>
+  <h2 style="margin-top:18px">📜 Ҳаракатҳо</h2><div id="log">Ҳаракатҳо ҳоло нестанд.</div>
+  <p class="small" style="margin-top:14px">Ин версия барои бозии дӯстона сохта шудааст. Барои ҳифзи бозии оммавӣ қоидаҳои амниятии Firebase-ро пеш аз нашри калон маҳдуд кардан лозим аст.</p>
+</aside>
+</main>
+<footer>ROYAL CHECKERS WORLD • Made for players everywhere</footer>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+// 1) Ин маълумотро аз Firebase Console гирифта, ҷойи қиматҳои намунавиро иваз кунед.
+const firebaseConfig = {
+  apiKey: "PASTE_API_KEY",
+  authDomain: "PASTE_PROJECT_ID.firebaseapp.com",
+  databaseURL: "https://PASTE_DATABASE_URL",
+  projectId: "PASTE_PROJECT_ID",
+  storageBucket: "PASTE_PROJECT_ID.appspot.com",
+  messagingSenderId: "PASTE_SENDER_ID",
+  appId: "PASTE_APP_ID"
+};
+
+const $ = id => document.getElementById(id);
+let db=null, uid=null, roomId=null, myColor=null, roomRef=null, unsubscribe=null;
+let game=null, selected=null, legalTargets=[], flipped=false, busy=false;
+const initialBoard=()=>{let b=Array(8).fill(0).map(()=>Array(8).fill(null));for(let r=0;r<3;r++)for(let c=0;c<8;c++)if((r+c)%2===1)b[r][c]={color:'b',king:false};for(let r=5;r<8;r++)for(let c=0;c<8;c++)if((r+c)%2===1)b[r][c]={color:'w',king:false};return b};
+function freshGame(){return {board:initialBoard(),turn:'w',winner:null,chain:null,log:[],lastUpdate:Date.now()}}
+function setStatus(s){$('status').textContent=s}
+function name(){return $('nickname').value.trim().slice(0,18)||'Бозингар'}
+function configReady(){return firebaseConfig.apiKey!=='PASTE_API_KEY'&&firebaseConfig.databaseURL.startsWith('https://')}
+async function connect(){
+ if(!configReady()){setStatus('Аввал Firebase Config-ро ба код гузоред. Қадамҳои танзимро дар дастур иҷро кунед.');return false}
+ try{if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);await firebase.auth().signInAnonymously();uid=firebase.auth().currentUser.uid;db=firebase.database();return true}
+ catch(e){setStatus('Хатои Firebase: '+e.message);return false}
+}
+function makeCode(){return String(Math.floor(100000+Math.random()*900000))}
+function stopListen(){if(unsubscribe){unsubscribe();unsubscribe=null}}
+function listen(){
+ stopListen();const ref=roomRef.child('state');
+ const handler=ref.on('value',snap=>{if(!snap.exists())return;game=snap.val();render();});
+ unsubscribe=()=>ref.off('value',handler);
+ roomRef.child('players').on('value',s=>{const p=s.val()||{};$('whiteName').textContent=p.w?.name||'Интизор...';$('blackName').textContent=p.b?.name||'Интизор...';$('whitePlayer').classList.toggle('active',game?.turn==='w');$('blackPlayer').classList.toggle('active',game?.turn==='b');});
+}
+async function createRoom(){
+ if(busy)return;busy=true;$('createBtn').disabled=true;
+ try{if(!await connect())return;
+ let code=makeCode(),ref=db.ref('rooms/'+code);
+ let state=freshGame();
+ await ref.set({createdAt:firebase.database.ServerValue.TIMESTAMP,status:'waiting',players:{w:{uid,name:name()}},state});
+ roomId=code;myColor='w';roomRef=ref;listen();$('roomCode').value=code;$('copyBtn').disabled=false;
+ $('roomInfo').textContent='Ҳуҷраи шумо: '+code+' • Ранги шумо: САФЕД. Рамзро ба дӯстатон фиристед.';
+ setStatus('Ҳуҷра сохта шуд. Интизорем, ки бозингари дуюм пайваст шавад.');
+ }catch(e){setStatus('Хатои сохтани ҳуҷра: '+e.message)}finally{busy=false;$('createBtn').disabled=false}
+}
+async function joinRoom(){
+ if(busy)return;const code=$('roomCode').value.replace(/\D/g,'').slice(0,6);if(code.length!==6){setStatus('Рамзи 6-рақамаро ворид кунед.');return}
+ busy=true;$('joinBtn').disabled=true;
+ try{if(!await connect())return;
+ let ref=db.ref('rooms/'+code),snap=await ref.get();if(!snap.exists()){setStatus('Ин ҳуҷра ёфт нашуд. Рамзро санҷед.');return}
+ let player={uid,name:name()},joined=false;
+ await ref.child('players').transaction(p=>{p=p||{};if(p.w?.uid===uid){joined=true;return p}if(!p.b){p.b=player;joined=true;return p}return;});
+ if(!joined){setStatus('Ҳуҷра пур аст ё шумо аллакай дар он ҳастед.');return}
+ roomId=code;myColor='b';roomRef=ref;await ref.update({status:'playing'});listen();$('copyBtn').disabled=false;
+ $('roomInfo').textContent='Ҳуҷра: '+code+' • Ранги шумо: СИЁҲ.';
+ setStatus('Пайваст шудед! Навбати сафед аст.');
+ }catch(e){setStatus('Хатои пайвастшавӣ: '+e.message)}finally{busy=false;$('joinBtn').disabled=false}
+}
+function dirs(piece){return piece.king?[[-1,-1],[-1,1],[1,-1],[1,1]]:piece.color==='w'?[[-1,-1],[-1,1]]:[[1,-1],[1,1]]}
+function inside(r,c){return r>=0&&r<8&&c>=0&&c<8}
+function capturesFor(board,r,c){
+ const p=board[r][c];if(!p)return[];let out=[];
+ for(const [dr,dc] of [[-1,-1],[-1,1],[1,-1],[1,1]]){
+  if(p.king){let nr=r+dr,nc=c+dc;while(inside(nr,nc)&&!board[nr][nc]){nr+=dr;nc+=dc}
+   if(inside(nr,nc)&&board[nr][nc].color!==p.color){let er=nr+dr,ec=nc+dc;while(inside(er,ec)&&!board[er][ec]){out.push({r:er,c:ec,cap:{r:nr,c:nc}});er+=dr;ec+=dc}}
+  }else{let mr=r+dr,mc=c+dc,er=r+2*dr,ec=c+2*dc;if(inside(er,ec)&&board[mr]?.[mc]&&board[mr][mc].color!==p.color&&!board[er][ec])out.push({r:er,c:ec,cap:{r:mr,c:mc}})}
+ }
+ return out;
+}
+function allCaptures(board,color){let a=[];for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(board[r][c]?.color===color)a.push(...capturesFor(board,r,c).map(m=>({...m,from:{r,c}})));return a}
+function movesFor(board,r,c,chain){
+ const p=board[r][c];if(!p)return[];let caps=capturesFor(board,r,c);if(chain&&chain.r===r&&chain.c===c)return caps;
+ if(allCaptures(board,p.color).length)return caps;
+ let out=[];for(const [dr,dc] of dirs(p)){if(p.king){let nr=r+dr,nc=c+dc;while(inside(nr,nc)&&!board[nr][nc]){out.push({r:nr,c:nc});nr+=dr;nc+=dc}}else{let nr=r+dr,nc=c+dc;if(inside(nr,nc)&&!board[nr][nc])out.push({r:nr,c:nc})}}
+ return out;
+}
+function applyMove(g,from,to){
+ let b=g.board.map(row=>row.map(p=>p?{...p}:null)),p=b[from.r][from.c];if(!p)return null;
+ let target=capturesFor(b,from.r,from.c).find(m=>m.r===to.r&&m.c===to.c);
+ let isCapture=!!target;
+ if(g.chain&& (g.chain.r!==from.r||g.chain.c!==from.c))return null;
+ if(!isCapture&&allCaptures(b,p.color).length)return null;
+ let legal=movesFor(b,from.r,from.c,g.chain);if(!legal.some(m=>m.r===to.r&&m.c===to.c))return null;
+ b[from.r][from.c]=null;b[to.r][to.c]=p;if(target)b[target.cap.r][target.cap.c]=null;
+ if(p.color==='w'&&to.r===0)p.king=true;if(p.color==='b'&&to.r===7)p.king=true;
+ let next={...g,board:b,chain:null,log:[...(g.log||[]),`${p.color==='w'?'Сафед':'Сиёҳ'}: ${from.r+1},${from.c+1} → ${to.r+1},${to.c+1}`].slice(-30),lastUpdate:Date.now()};
+ if(isCapture){let more=capturesFor(b,to.r,to.c);if(more.length){next.chain={r:to.r,c:to.c};next.turn=p.color;return next}}
+ next.turn=p.color==='w'?'b':'w';
+ let opponentPieces=b.flat().filter(x=>x&&x.color===next.turn).length;
+ if(!opponentPieces||!allCaptures(b,next.turn).length&&!b.some((row,r)=>row.some((x,c)=>x?.color===next.turn&&movesFor(b,r,c,null).length)))next.winner=p.color;
+ return next;
+}
+function render(){
+ if(!game)return;const board=$('board');board.innerHTML='';
+ let b=game.board||initialBoard();
+ for(let vr=0;vr<8;vr++)for(let vc=0;vc<8;vc++){
+  let r=flipped?7-vr:vr,c=flipped?7-vc:vc,cell=document.createElement('div');cell.className='sq '+((r+c)%2?'dark':'light');
+  if(selected&&selected.r===r&&selected.c===c)cell.classList.add('selected');
+  if(legalTargets.some(m=>m.r===r&&m.c===c))cell.classList.add('target');
+  const p=b[r][c];if(p){let piece=document.createElement('div');piece.className='piece '+(p.color==='w'?'white':'black')+(p.king?' king':'');cell.appendChild(piece)}
+  cell.addEventListener('click',()=>tap(r,c));board.appendChild(cell);
+ }
+ $('whitePlayer').classList.toggle('active',game.turn==='w'&&!game.winner);$('blackPlayer').classList.toggle('active',game.turn==='b'&&!game.winner);
+ $('log').textContent=(game.log||[]).slice().reverse().join('\n')||'Ҳаракатҳо ҳоло нестанд.';
+ if(game.winner)setStatus((game.winner==='w'?'Сафед':'Сиёҳ')+' ғолиб шуд! 🏆');
+ else if(game.chain)setStatus('Заданро идома диҳед.');
+ else setStatus('Навбати '+(game.turn==='w'?'САФЕД ⚪':'СИЁҲ ⚫')+(game.turn===myColor?' — навбати шумо':' — интизори рақиб')+'.');
+}
+async function tap(r,c){
+ if(!game||!roomRef||!myColor||game.winner||game.turn!==myColor||busy)return;
+ const p=game.board[r][c];
+ if(selected){
+  const next=applyMove(game,selected,{r,c});
+  if(next){busy=true;try{await roomRef.child('state').set(next);selected=next.chain?{r,c}:null;legalTargets=next.chain?capturesFor(next.board,r,c):[]}catch(e){setStatus('Ҳаракат фиристода нашуд: '+e.message)}finally{busy=false}return}
+ }
+ if(p&&p.color===myColor&&(!game.chain||(game.chain.r===r&&game.chain.c===r))){selected={r,c};legalTargets=movesFor(game.board,r,c,game.chain);render()}
+ else{selected=null;legalTargets=[];render()}
+}
+$('createBtn').onclick=createRoom;$('joinBtn').onclick=joinRoom;
+$('flipBtn').onclick=()=>{flipped=!flipped;render()};
+$('copyBtn').onclick=async()=>{if(roomId){try{await navigator.clipboard.writeText(roomId);setStatus('Рамзи ҳуҷра нусха шуд: '+roomId)}catch(e){$('roomCode').select();setStatus('Рамзро дастӣ нусха кунед: '+roomId)}}};
+$('newBtn').onclick=async()=>{if(!roomRef||myColor!=='w'){setStatus('Бозии навро танҳо созандаи ҳуҷра оғоз карда метавонад.');return}if(!confirm('Бозиро аз нав оғоз мекунед?'))return;await roomRef.child('state').set(freshGame());selected=null;legalTargets=[]};
+$('nickname').value=localStorage.getItem('royalName')||'';$('nickname').addEventListener('change',()=>localStorage.setItem('royalName',name()));
+if(!configReady())$('roomInfo').textContent='Аввал Firebase Config-ро ба файл илова кунед. Баъд ҳуҷра сохта мешавад.';
+</script>
+</body>
+</html>
